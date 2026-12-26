@@ -966,7 +966,7 @@ def model_inference(
     else:
         warpped_target_images = None
 
-    with torch.autocast("cuda", weight_dtype):
+    with torch.autocast(all_rgbs.device.type, weight_dtype):
         pred_results = pipeline(
             input_imgs=in_view_rgbs,
             prompt_imgs=in_view_rgbs,
@@ -1266,7 +1266,8 @@ def log_val_autoregressive_from_dataloader(
 
     pipeline.to(device)
     pipeline.set_progress_bar_config(disable=True)
-    pipeline.enable_xformers_memory_efficient_attention()
+    if device.type == "cuda":
+        pipeline.enable_xformers_memory_efficient_attention()
 
     if args.seed is None:
         generator = None
@@ -1727,7 +1728,9 @@ def main():
     if args.allow_tf32:
         torch.backends.cuda.matmul.allow_tf32 = True
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = torch.device(
+        "cuda" if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
+    )
     weight_dtype = torch.float16
 
     ray_encoder = RayMapEncoder.from_pretrained_new(opt.pretrained_model_name_or_path, subfolder="ray_encoder")
@@ -1807,6 +1810,10 @@ def main():
     vae.to(device, dtype=weight_dtype)
     scm_vae.to(device, dtype=weight_dtype)
     unet.to(device, dtype=weight_dtype)
+    if device.type != "cuda":
+        # decode one image at a time: a whole 16-view batch adds tens of GB of unified memory
+        vae.enable_slicing()
+        scm_vae.enable_slicing()
 
     pipeline = SpatialGenDiffusionPipeline(
         vae=vae,
@@ -1819,7 +1826,8 @@ def main():
         safety_checker=None,
         feature_extractor=None,
     )
-    pipeline.unet.enable_xformers_memory_efficient_attention()
+    if device.type == "cuda":
+        pipeline.unet.enable_xformers_memory_efficient_attention()
 
     pipeline.to(device).to(dtype=weight_dtype)
     pipeline.set_progress_bar_config(disable=True)

@@ -1,0 +1,41 @@
+# Inference on Apple Silicon (MPS). requirements.txt remains the CUDA/training set.
+# pytorch3d is built from source separately:
+# If scipy fails to load ("__thread_bss ... zero-fill") on a new macOS, reinstall its macosx_12_0 wheel:
+#   pip download scipy==1.15.3 --no-deps --platform macosx_12_0_arm64 --only-binary=:all: -d /tmp/w
+#   pip install --force-reinstall --no-deps /tmp/w/scipy-*.whl
+#   MACOSX_DEPLOYMENT_TARGET=14.0 CC=clang CXX=clang++ CXXFLAGS=-Wno-invalid-specialization pip install --no-build-isolation \
+#     "git+https://github.com/facebookresearch/pytorch3d.git@stable"
+torch==2.7.1
+torchvision==0.22.1
+numpy==1.26.4
+diffusers==0.32.2
+transformers<4.50
+huggingface_hub<0.30
+accelerate
+peft
+safetensors
+sentencepiece
+einops
+plyfile
+omegaconf
+jaxtyping==0.2.23
+trimesh
+# 0.20 needs Homebrew libusb
+open3d==0.19.0
+shapely
+mapbox-earcut
+matplotlib
+Pillow
+imageio
+imageio-ffmpeg
+opencv-python-headless
+kiui==0.2.14
+loguru
+iopath
+icecream
+scipy==1.15.3
+scikit-image
+image-reward
+git+https://github.com/openai/CLIP.git
+ftfy
+wandb

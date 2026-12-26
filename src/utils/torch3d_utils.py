@@ -15,6 +15,7 @@ from pytorch3d.renderer import (
 from pytorch3d.utils import cameras_from_opencv_projection
 from torchvision.utils import save_image
 
+from src.utils.point_splat import splat_points
 from src.utils.typing import *
 
 
@@ -92,6 +93,9 @@ def torch3d_rasterize_points(
     point_radius: float = 0.01,
     device: str = "cuda",
 ) -> Float[Tensor, "B 3 H W"]:
+
+    if torch.device(device).type != "cuda":
+        return splat_points(cv_cam_poses_c2w, in_pointcloud, intrinsic, image_width, image_height, point_radius)
 
     # Initialize a camera.
     cv_cam_poses_w2c = torch.inverse(cv_cam_poses_c2w)

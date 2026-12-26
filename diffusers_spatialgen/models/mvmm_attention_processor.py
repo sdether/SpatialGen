@@ -5,6 +5,8 @@ from einops import rearrange
 from diffusers.models.attention_processor import *
 from diffusers.utils import logging
 
+from .attention_backend import memory_efficient_attention
+
 logger = logging.get_logger(__name__)
 
 # Copied from diffusers.models.attention_processor.JointAttnProcessor2_0
@@ -179,7 +181,7 @@ class XFormersMVAttnProcessor:
         value = attn.head_to_batch_dim(value).contiguous()
         # logger.info(f"[XFormersMVAttnProcessor]: {attn_type} reshaped query shape: {query.shape}, key shape: {key.shape}, value shape: {value.shape}")
 
-        hidden_states = xformers.ops.memory_efficient_attention(  # query: (bm) l c -> b (ml) c;  key: b (nl) c
+        hidden_states = memory_efficient_attention(  # query: (bm) l c -> b (ml) c;  key: b (nl) c
             query, key, value, attn_bias=attention_mask, op=self.attention_op, scale=attn.scale
         )
         # logger.info(f"[XFormersMVAttnProcessor]: {attn_type} attented hidden_states shape: {hidden_states.shape}")
@@ -280,7 +282,7 @@ class XFormersJointAttnProcessor:
         value = attn.head_to_batch_dim(value).contiguous()
         # logger.info(f"[XFormersJointAttnProcessor]: reshaped query {query.shape}, key {key.shape}, value {value.shape}")
 
-        hidden_states = xformers.ops.memory_efficient_attention(query, key, value, attn_bias=attention_mask, op=self.attention_op, scale=attn.scale)
+        hidden_states = memory_efficient_attention(query, key, value, attn_bias=attention_mask, op=self.attention_op, scale=attn.scale)
         # logger.info(f"[XFormersJointAttnProcessor]: score : {hidden_states.shape}")
 
         hidden_states = attn.batch_to_head_dim(hidden_states)
